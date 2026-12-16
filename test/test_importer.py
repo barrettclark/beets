@@ -620,6 +620,68 @@ class TestImport(PathsMixin, AutotagImportHelper):
                 assert item.disc == disc
 
 
+class TestImportProgressIndicator(PathsMixin, AutotagImportHelper):
+    """Test the write-phase progress indicator in manipulate_files."""
+
+    def test_default_threshold_is_ten(self):
+        assert self.config["import"]["progress_threshold"].get(int) == 10
+
+    def test_below_threshold_no_progress_line(self, monkeypatch, io):
+        monkeypatch.setattr(sys.stdout, "isatty", lambda: True)
+        self.prepare_album_for_import(5)
+        self.setup_importer()
+        self.importer.add_choice(importer.Action.APPLY)
+        self.importer.run()
+        assert "Processing" not in self.io.getoutput()
+
+    def test_at_threshold_boundary_no_progress_line(self, monkeypatch, io):
+        monkeypatch.setattr(sys.stdout, "isatty", lambda: True)
+        self.prepare_album_for_import(10)
+        self.setup_importer()
+        self.importer.add_choice(importer.Action.APPLY)
+        self.importer.run()
+        assert "Processing" not in self.io.getoutput()
+
+    def test_above_threshold_shows_progress_line(self, monkeypatch, io):
+        monkeypatch.setattr(sys.stdout, "isatty", lambda: True)
+        self.prepare_album_for_import(15)
+        self.setup_importer()
+        self.importer.add_choice(importer.Action.APPLY)
+        self.importer.run()
+        output = self.io.getoutput()
+        assert "Processing 1/15" in output
+        assert "Processing 15/15" in output
+        assert len(self.lib.items()) == 15
+        assert all(item.filepath.exists() for item in self.lib.items())
+
+    def test_non_tty_suppresses_progress_line(self, monkeypatch, io):
+        monkeypatch.setattr(sys.stdout, "isatty", lambda: False)
+        self.prepare_album_for_import(15)
+        self.setup_importer()
+        self.importer.add_choice(importer.Action.APPLY)
+        self.importer.run()
+        assert "Processing" not in self.io.getoutput()
+
+    def test_configurable_threshold(self, monkeypatch, io):
+        monkeypatch.setattr(sys.stdout, "isatty", lambda: True)
+        self.config["import"]["progress_threshold"] = 3
+        self.prepare_album_for_import(5)
+        self.setup_importer()
+        self.importer.add_choice(importer.Action.APPLY)
+        self.importer.run()
+        assert "Processing 5/5" in self.io.getoutput()
+
+    def test_shows_progress_when_write_disabled_but_move_happens(
+        self, monkeypatch, io
+    ):
+        monkeypatch.setattr(sys.stdout, "isatty", lambda: True)
+        self.prepare_album_for_import(15)
+        self.setup_importer(write=False)
+        self.importer.add_choice(importer.Action.APPLY)
+        self.importer.run()
+        assert "Processing 15/15" in self.io.getoutput()
+
+
 class ImportTracksTest(AutotagImportTestCase):
     """Test TRACKS and APPLY choice."""
 

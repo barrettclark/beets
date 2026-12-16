@@ -770,6 +770,15 @@ during an interactive import session when there is no recommendation. Useful
 when you are only interested in processing medium and strong recommendations
 interactively.
 
+.. _progress_threshold:
+
+progress_threshold
+~~~~~~~~~~~~~~~~~~
+
+The number of items in an import task above which beets shows a running
+``Processing N/Total`` line while moving and writing files. Default: ``10``.
+Only shown on an interactive terminal.
+
 timid
 ~~~~~
 

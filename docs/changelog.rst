@@ -16,6 +16,12 @@ New features
   ``-m``/``--min-bpm`` and ``-M``/``--max-bpm`` flags) to restrict the detected
   BPM to a range, which helps against wrong detections such as syncopated
   breakbeats.
+- Show a running ``Processing N/Total`` line while importing large albums (above
+  the new ``progress_threshold`` config option, default 10), so a big box set no
+  longer looks hung during the move/write phase. Only shown on an interactive
+  terminal. With ``threaded: yes`` (the default) and more than one album queued
+  in the same import, this line can visually overlap with the match prompt for a
+  different, concurrently-processed album; it doesn't affect what gets imported.
 
 Bug fixes
 ~~~~~~~~~

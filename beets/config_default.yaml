@@ -33,6 +33,7 @@ import:
     languages: []
     quiet_fallback: skip
     none_rec_action: ask
+    progress_threshold: 10
     # rare options
     link: no
     hardlink: no

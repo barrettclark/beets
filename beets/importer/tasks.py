@@ -4,6 +4,7 @@ import logging
 import os
 import re
 import shutil
+import sys
 import tarfile
 import time
 from collections import defaultdict
@@ -14,7 +15,7 @@ from typing import TYPE_CHECKING, Any, AnyStr, Protocol, cast
 
 import mediafile
 
-from beets import config, library, plugins, util
+from beets import config, library, plugins, ui, util
 from beets.autotag import AlbumMatch, Source, tag_album, tag_item
 from beets.dbcore.query import PathQuery
 from beets.util import extension
@@ -649,13 +650,21 @@ class ImportTask(BaseImportTask):
 
         If `write` is `True` metadata is written to the files.
         # TODO: Introduce a MoveOperation.NONE or SKIP
+
+        Above `import.progress_threshold` items, and only on an
+        interactive terminal, prints a running `Processing N/Total` line.
         """
 
         items = self.imported_items()
         # Save the original paths of all items for deletion and pruning
         # in the next step (finalization).
         self.old_paths: list[util.PathBytes] = [item.path for item in items]
-        for item in items:
+
+        total = len(items)
+        threshold = config["import"]["progress_threshold"].get(int)
+        show_progress = total > threshold and sys.stdout.isatty()
+
+        for i, item in enumerate(items, start=1):
             if operation is not None:
                 # In copy and link modes, treat re-imports specially:
                 # move in-library files. (Out-of-library files are
@@ -677,6 +686,12 @@ class ImportTask(BaseImportTask):
 
             if write and (self.apply or self.choice_flag == Action.RETAG):
                 item.try_write()
+
+            if show_progress:
+                ui.print_(f"Processing {i}/{total}", end="\r")
+
+        if show_progress:
+            ui.print_()
 
         with session.lib.transaction():
             for item in self.imported_items():

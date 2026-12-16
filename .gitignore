@@ -97,3 +97,6 @@ pyrightconfig.json
 
 # Pyrefly
 pyrefly.toml
+
+# Claude superpowers skill scratch (plans/specs aren't part of beets' docs build)
+docs/superpowers/
