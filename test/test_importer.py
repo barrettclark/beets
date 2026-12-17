@@ -681,6 +681,44 @@ class TestImportProgressIndicator(PathsMixin, AutotagImportHelper):
         self.importer.run()
         assert "Processing 15/15" in self.io.getoutput()
 
+    def test_cleanup_shows_progress_on_move(self, monkeypatch, io):
+        monkeypatch.setattr(sys.stdout, "isatty", lambda: True)
+        self.prepare_album_for_import(3)
+        self.setup_importer(move=True)
+        self.importer.add_choice(importer.Action.APPLY)
+        self.importer.run()
+        output = self.io.getoutput()
+        assert "Cleaning up 1/3" in output
+        assert "Cleaning up 3/3" in output
+
+    def test_cleanup_shows_progress_on_copy_delete(self, monkeypatch, io):
+        monkeypatch.setattr(sys.stdout, "isatty", lambda: True)
+        self.prepare_album_for_import(2)
+        self.setup_importer(copy=True, delete=True)
+        self.importer.add_choice(importer.Action.APPLY)
+        self.importer.run()
+        output = self.io.getoutput()
+        assert "Cleaning up 1/2" in output
+        assert "Cleaning up 2/2" in output
+
+    def test_cleanup_silent_when_not_tty(self, monkeypatch, io):
+        monkeypatch.setattr(sys.stdout, "isatty", lambda: False)
+        self.prepare_album_for_import(3)
+        self.setup_importer(move=True)
+        self.importer.add_choice(importer.Action.APPLY)
+        self.importer.run()
+        assert "Cleaning up" not in self.io.getoutput()
+
+    def test_cleanup_silent_when_neither_move_nor_copy_delete(
+        self, monkeypatch, io
+    ):
+        monkeypatch.setattr(sys.stdout, "isatty", lambda: True)
+        self.prepare_album_for_import(3)
+        self.setup_importer()
+        self.importer.add_choice(importer.Action.APPLY)
+        self.importer.run()
+        assert "Cleaning up" not in self.io.getoutput()
+
 
 class ImportTracksTest(AutotagImportTestCase):
     """Test TRACKS and APPLY choice."""

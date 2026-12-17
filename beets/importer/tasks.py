@@ -514,20 +514,27 @@ class ImportTask(BaseImportTask):
             return
 
         items = self.imported_items()
+        total = len(self.old_paths)
 
         # When copying and deleting originals, delete old files.
         if copy and delete:
             new_paths = [os.path.realpath(item.path) for item in items]
-            for old_path in self.old_paths:
+            for i, old_path in enumerate(self.old_paths, start=1):
+                ui.status_progress("Cleaning up", i, total)
                 # Only delete files that were actually copied.
                 if old_path not in new_paths:
                     util.remove(old_path, False)
                     self.prune(old_path)
+            if total:
+                ui.finish_status_progress()
 
         # When moving, prune empty directories containing the original files.
         elif move:
-            for old_path in self.old_paths:
+            for i, old_path in enumerate(self.old_paths, start=1):
+                ui.status_progress("Cleaning up", i, total)
                 self.prune(old_path)
+            if total:
+                ui.finish_status_progress()
 
     def _emit_imported(self, lib: library.Library) -> None:
         plugins.send("album_imported", lib=lib, album=self.album)
