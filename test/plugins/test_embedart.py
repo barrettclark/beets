@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from typing import TYPE_CHECKING
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock, call, patch
 
 import pytest
 from mediafile import MediaFile
@@ -113,6 +113,54 @@ class TestEmbedartCli(PluginMixin, IOMixin, ImportHelper, FetchImageHelper):
         self.run_command("embedart", "-y")
         mediafile = MediaFile(item.filepath)
         assert mediafile.images[0].data == self.image_data
+
+    @patch("beets.ui.print_")
+    @patch("sys.stdout.isatty", return_value=True)
+    @patch.object(art, "embed_item")
+    def test_embed_album_prints_progress_on_tty(
+        self, _embed_item, _isatty, print_mock
+    ):
+        self._setup_data()
+        album = self.add_album_fixture(track_count=3)
+        album.artpath = self.small_artpath
+        album.store()
+
+        art.embed_album(MagicMock(), album)
+
+        assert print_mock.call_args_list == [
+            call("Embedding art 1/3", end="\r"),
+            call("Embedding art 2/3", end="\r"),
+            call("Embedding art 3/3", end="\r"),
+            call(),
+        ]
+
+    @patch("beets.ui.print_")
+    @patch("sys.stdout.isatty", return_value=False)
+    @patch.object(art, "embed_item")
+    def test_embed_album_silent_when_not_tty(
+        self, _embed_item, _isatty, print_mock
+    ):
+        self._setup_data()
+        album = self.add_album_fixture(track_count=2)
+        album.artpath = self.small_artpath
+        album.store()
+
+        art.embed_album(MagicMock(), album)
+
+        print_mock.assert_not_called()
+
+    @patch("beets.ui.print_")
+    @patch("sys.stdout.isatty", return_value=True)
+    def test_embed_album_skips_finish_when_no_items(self, _isatty, print_mock):
+        self._setup_data()
+        album = self.add_album_fixture(track_count=1)
+        album.artpath = self.small_artpath
+        album.store()
+
+        with patch.object(type(album), "items", return_value=[]):
+            art.embed_album(MagicMock(), album)
+
+        print_mock.assert_not_called()
 
     def test_embed_art_remove_art_file(self):
         self._setup_data()

@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 
 import mediafile
 
+from beets import ui
 from beets.util import as_path, bytestring_path, displayable_path, syspath
 from beets.util.artresizer import ArtResizer
 
@@ -114,7 +115,9 @@ def embed_album(
 
     log.info("Embedding album art into {}", album)
 
-    for item in album.items():
+    items = album.items()
+    total = len(items)
+    for i, item in enumerate(items, start=1):
         embed_item(
             log,
             item,
@@ -126,6 +129,9 @@ def embed_album(
             as_album=True,
             quality=quality,
         )
+        ui.status_progress("Embedding art", i, total)
+    if total:
+        ui.finish_status_progress()
 
 
 def resize_image(
