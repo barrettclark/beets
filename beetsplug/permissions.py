@@ -90,12 +90,17 @@ class Permissions(BeetsPlugin):
     def fix_art(self, album: Album) -> None:
         """Fix the permission for Album art file."""
         if album.art_filepath:
-            self.set_permissions(files=[album.art_filepath])
+            # Always exactly one file, so a progress counter here would
+            # never show real progress -- just report_progress=False.
+            self.set_permissions(
+                files=[album.art_filepath], report_progress=False
+            )
 
     def set_permissions(
         self,
         files: Iterable[Path] | None = None,
         dirs: Iterable[Path] | None = None,
+        report_progress: bool = True,
     ) -> None:
         # Get the configured permissions. The user can specify this either a
         # string (in YAML quotes) or, for convenience, as an integer so the
@@ -109,7 +114,8 @@ class Permissions(BeetsPlugin):
         files = list(files or [])
         total = len(files)
         for i, path in enumerate(files, start=1):
-            ui.status_progress("Setting permissions", i, total)
+            if report_progress:
+                ui.status_progress("Setting permissions", i, total)
             # Changing permissions on the destination file.
             self._log.debug("setting file permissions on {}", path)
             if not check_permissions(path, file_perm):
@@ -117,7 +123,7 @@ class Permissions(BeetsPlugin):
 
             # Checks if the destination path has the permissions configured.
             assert_permissions(path, file_perm, self._log)
-        if total:
+        if report_progress and total:
             ui.finish_status_progress()
 
         # Change permissions for the directories.

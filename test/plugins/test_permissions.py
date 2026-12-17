@@ -67,6 +67,25 @@ class TestPermissionsPlugin(AsIsImporterMixin, PluginMixin, ImportHelper):
         self.run_asis_importer()
         assert "Setting permissions" not in self.io.getoutput()
 
+    def test_permissions_silent_for_art_file(self, monkeypatch, io):
+        if platform.system() == "Windows":
+            pytest.skip("permissions not available on Windows")
+        monkeypatch.setattr(sys.stdout, "isatty", lambda: True)
+        self.run_asis_importer()
+        # One "Setting permissions" line already printed, for the track
+        # itself (fix_album). `getoutput()` clears the buffer, so this
+        # confirms that line happened and consumes it.
+        assert self.io.getoutput().count("Setting permissions") == 1
+
+        album = self.lib.albums().get()
+        artpath = self.temp_path / "cover.jpg"
+        artpath.touch()
+        album.set_art(os.fsencode(artpath))
+
+        # Setting art must not add a noisy "1/1" line -- fix_art always
+        # has exactly one file, so a counter there is never informative.
+        assert "Setting permissions" not in self.io.getoutput()
+
     def import_and_check_permissions(self):
         if platform.system() == "Windows":
             pytest.skip("permissions not available on Windows")
