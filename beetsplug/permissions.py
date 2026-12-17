@@ -11,7 +11,7 @@ from __future__ import annotations
 import stat
 from typing import TYPE_CHECKING
 
-from beets import config
+from beets import config, ui
 from beets.plugins import BeetsPlugin
 
 if TYPE_CHECKING:
@@ -106,7 +106,10 @@ class Permissions(BeetsPlugin):
         file_perm = convert_perm(file_perm)
         dir_perm = convert_perm(dir_perm)
 
-        for path in files or []:
+        files = list(files or [])
+        total = len(files)
+        for i, path in enumerate(files, start=1):
+            ui.status_progress("Setting permissions", i, total)
             # Changing permissions on the destination file.
             self._log.debug("setting file permissions on {}", path)
             if not check_permissions(path, file_perm):
@@ -114,6 +117,8 @@ class Permissions(BeetsPlugin):
 
             # Checks if the destination path has the permissions configured.
             assert_permissions(path, file_perm, self._log)
+        if total:
+            ui.finish_status_progress()
 
         # Change permissions for the directories.
         for path in sorted(dirs or [], key=lambda p: len(p.parts)):

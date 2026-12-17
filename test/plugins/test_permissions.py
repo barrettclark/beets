@@ -2,6 +2,7 @@
 
 import os
 import platform
+import sys
 from unittest.mock import Mock, patch
 
 import pytest
@@ -51,6 +52,20 @@ class TestPermissionsPlugin(AsIsImporterMixin, PluginMixin, ImportHelper):
     def test_permissions_on_item_imported(self):
         self.config["import"]["singletons"] = True
         self.import_and_check_permissions()
+
+    def test_permissions_shows_progress_on_tty(self, monkeypatch, io):
+        if platform.system() == "Windows":
+            pytest.skip("permissions not available on Windows")
+        monkeypatch.setattr(sys.stdout, "isatty", lambda: True)
+        self.run_asis_importer()
+        assert "Setting permissions 1/1" in self.io.getoutput()
+
+    def test_permissions_silent_when_not_tty(self, monkeypatch, io):
+        if platform.system() == "Windows":
+            pytest.skip("permissions not available on Windows")
+        monkeypatch.setattr(sys.stdout, "isatty", lambda: False)
+        self.run_asis_importer()
+        assert "Setting permissions" not in self.io.getoutput()
 
     def import_and_check_permissions(self):
         if platform.system() == "Windows":
