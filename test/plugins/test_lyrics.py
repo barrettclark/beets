@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import sys
 import textwrap
 from functools import partial
 from http import HTTPStatus
@@ -12,6 +13,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from beets import ui
 from beets.library import Item
 from beets.test.helper import PluginMixin, PluginTestHelper
 from beets.util.lyrics import Lyrics
@@ -402,6 +404,47 @@ class TestLyricsPlugin(LyricsPluginMixin):
         lyrics_plugin.imported(None, task)
 
         assert calls == [("Come Together", False)]
+
+    def test_imported_shows_progress_on_tty(self, lyrics_plugin, monkeypatch):
+        monkeypatch.setattr(sys.stdout, "isatty", lambda: True)
+        monkeypatch.setattr(
+            lyrics_plugin, "add_item_lyrics", lambda item, write: None
+        )
+        captured = []
+        monkeypatch.setattr(
+            ui, "print_", lambda *a, **k: captured.append(a[0] if a else "")
+        )
+        items = [Item(title="A"), Item(title="B")]
+        task = SimpleNamespace(imported_items=lambda: items)
+
+        lyrics_plugin.imported(None, task)
+
+        assert captured == ["Fetching lyrics 1/2", "Fetching lyrics 2/2", ""]
+
+    def test_imported_silent_when_not_tty(self, lyrics_plugin, monkeypatch):
+        monkeypatch.setattr(sys.stdout, "isatty", lambda: False)
+        monkeypatch.setattr(
+            lyrics_plugin, "add_item_lyrics", lambda item, write: None
+        )
+        captured = []
+        monkeypatch.setattr(ui, "print_", lambda *a, **k: captured.append(a))
+        task = SimpleNamespace(imported_items=lambda: [Item(title="A")])
+
+        lyrics_plugin.imported(None, task)
+
+        assert captured == []
+
+    def test_imported_skips_finish_when_no_items(
+        self, lyrics_plugin, monkeypatch
+    ):
+        monkeypatch.setattr(sys.stdout, "isatty", lambda: True)
+        captured = []
+        monkeypatch.setattr(ui, "print_", lambda *a, **k: captured.append(a))
+        task = SimpleNamespace(imported_items=lambda: [])
+
+        lyrics_plugin.imported(None, task)
+
+        assert captured == []
 
 
 class LyricsBackendTest(LyricsPluginMixin):

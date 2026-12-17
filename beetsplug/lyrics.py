@@ -1283,8 +1283,13 @@ class LyricsPlugin(LyricsRequestHandler, plugins.BeetsPlugin):
             # matches nothing, so all items proceed normally
             query = FalseQuery()
 
-        for item in filterfalse(query.match, task.imported_items()):
+        items = list(filterfalse(query.match, task.imported_items()))
+        total = len(items)
+        for i, item in enumerate(items, start=1):
             self.add_item_lyrics(item, False)
+            ui.status_progress("Fetching lyrics", i, total)
+        if total:
+            ui.finish_status_progress()
 
     def find_lyrics(self, item: Item) -> Lyrics | None:
         """Return the first lyrics match from the configured source search."""
