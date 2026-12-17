@@ -118,6 +118,7 @@ def embed_album(
     items = album.items()
     total = len(items)
     for i, item in enumerate(items, start=1):
+        ui.status_progress("Embedding art", i, total)
         embed_item(
             log,
             item,
@@ -129,7 +130,6 @@ def embed_album(
             as_album=True,
             quality=quality,
         )
-        ui.status_progress("Embedding art", i, total)
     if total:
         ui.finish_status_progress()
 

@@ -134,6 +134,36 @@ class TestEmbedartCli(PluginMixin, IOMixin, ImportHelper, FetchImageHelper):
             call(),
         ]
 
+    @patch("sys.stdout.isatty", return_value=True)
+    def test_embed_album_prints_progress_before_each_item(self, _isatty):
+        self._setup_data()
+        album = self.add_album_fixture(track_count=2)
+        album.artpath = self.small_artpath
+        album.store()
+        calls = []
+        with (
+            patch(
+                "beets.ui.print_",
+                side_effect=lambda *a, **k: calls.append(
+                    ("print", a[0] if a else "")
+                ),
+            ),
+            patch.object(
+                art,
+                "embed_item",
+                side_effect=lambda *a, **k: calls.append(("work",)),
+            ),
+        ):
+            art.embed_album(MagicMock(), album)
+
+        assert calls == [
+            ("print", "Embedding art 1/2"),
+            ("work",),
+            ("print", "Embedding art 2/2"),
+            ("work",),
+            ("print", ""),
+        ]
+
     @patch("beets.ui.print_")
     @patch("sys.stdout.isatty", return_value=False)
     @patch.object(art, "embed_item")

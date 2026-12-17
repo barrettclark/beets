@@ -421,6 +421,32 @@ class TestLyricsPlugin(LyricsPluginMixin):
 
         assert captured == ["Fetching lyrics 1/2", "Fetching lyrics 2/2", ""]
 
+    def test_imported_shows_progress_before_each_lookup(
+        self, lyrics_plugin, monkeypatch
+    ):
+        monkeypatch.setattr(sys.stdout, "isatty", lambda: True)
+        captured = []
+        monkeypatch.setattr(
+            lyrics_plugin,
+            "add_item_lyrics",
+            lambda item, write: captured.append(f"work:{item.title}"),
+        )
+        monkeypatch.setattr(
+            ui, "print_", lambda *a, **k: captured.append(a[0] if a else "")
+        )
+        items = [Item(title="A"), Item(title="B")]
+        task = SimpleNamespace(imported_items=lambda: items)
+
+        lyrics_plugin.imported(None, task)
+
+        assert captured == [
+            "Fetching lyrics 1/2",
+            "work:A",
+            "Fetching lyrics 2/2",
+            "work:B",
+            "",
+        ]
+
     def test_imported_silent_when_not_tty(self, lyrics_plugin, monkeypatch):
         monkeypatch.setattr(sys.stdout, "isatty", lambda: False)
         monkeypatch.setattr(

@@ -1286,8 +1286,8 @@ class LyricsPlugin(LyricsRequestHandler, plugins.BeetsPlugin):
         items = list(filterfalse(query.match, task.imported_items()))
         total = len(items)
         for i, item in enumerate(items, start=1):
-            self.add_item_lyrics(item, False)
             ui.status_progress("Fetching lyrics", i, total)
+            self.add_item_lyrics(item, False)
         if total:
             ui.finish_status_progress()
 
