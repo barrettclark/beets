@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import ctypes
+import os
 import sys
+from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, ClassVar
 from unittest import mock
 
@@ -65,6 +67,32 @@ class TestFetchartImport(PluginMixin, AutotagImportHelper):
             self.importer.run()
         self.local_art_mock.assert_called()
         self.remote_art_mock.assert_called()
+
+    def test_fetch_art_prints_status_on_tty(self, monkeypatch, io):
+        monkeypatch.setattr(sys.stdout, "isatty", lambda: True)
+        self.importer.add_choice(importer.Action.APPLY)
+        with self.configure_plugin(self.plugin_defaults):
+            self.importer.run()
+        assert "Fetching art..." in self.io.getoutput()
+
+    def test_fetch_art_silent_when_not_tty(self, monkeypatch, io):
+        monkeypatch.setattr(sys.stdout, "isatty", lambda: False)
+        self.importer.add_choice(importer.Action.APPLY)
+        with self.configure_plugin(self.plugin_defaults):
+            self.importer.run()
+        assert "Fetching art" not in self.io.getoutput()
+
+    def test_fetch_art_skips_status_when_art_already_present(
+        self, monkeypatch, io
+    ):
+        monkeypatch.setattr(sys.stdout, "isatty", lambda: True)
+        monkeypatch.setattr(os.path, "isfile", lambda path: True)
+        plugin = FetchArtPlugin()
+        task = SimpleNamespace(
+            is_album=True, album=SimpleNamespace(artpath=b"/fake/art.jpg")
+        )
+        plugin.fetch_art(session=None, task=task)
+        assert "Fetching art" not in self.io.getoutput()
 
 
 class TestFetchartCli(IOMixin, PluginTestHelper):

@@ -1454,6 +1454,7 @@ class FetchArtPlugin(plugins.BeetsPlugin, RequestMixin):
                 return
 
             paths = [Path(os.fsdecode(p)) for p in task.paths]
+            ui.status("Fetching art...")
             candidate = self.art_for_album(task.album, paths, local)
 
             if candidate:
