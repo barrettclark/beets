@@ -688,10 +688,10 @@ class ImportTask(BaseImportTask):
                 item.try_write()
 
             if show_progress:
-                ui.print_(f"Processing {i}/{total}", end="\r")
+                ui.status_progress("Processing", i, total)
 
         if show_progress:
-            ui.print_()
+            ui.finish_status_progress()
 
         with session.lib.transaction():
             for item in self.imported_items():

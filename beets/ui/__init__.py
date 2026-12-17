@@ -119,6 +119,28 @@ def print_(*strings: str, end: str = "\n") -> None:
         sys.stdout.write(txt)
 
 
+def status(label: str) -> None:
+    """Print `label` on its own line, only on an interactive terminal."""
+    if sys.stdout.isatty():
+        print_(label)
+
+
+def status_progress(label: str, i: int, total: int) -> None:
+    """Print a running `<label> i/total` line, overwritten in place via
+    carriage return, only on an interactive terminal.
+    """
+    if sys.stdout.isatty():
+        print_(f"{label} {i}/{total}", end="\r")
+
+
+def finish_status_progress() -> None:
+    """Commit the last `status_progress` line to scrollback with a
+    trailing newline, only on an interactive terminal.
+    """
+    if sys.stdout.isatty():
+        print_()
+
+
 # Configuration wrappers.
 
 

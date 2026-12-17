@@ -28,6 +28,38 @@ class PrintTest(IOMixin, unittest.TestCase):
         ui.print_("something")
 
 
+class StatusProgressTest(IOMixin, unittest.TestCase):
+    @patch("sys.stdout.isatty", return_value=True)
+    def test_status_prints_label_when_tty(self, _isatty):
+        ui.status("Fetching art...")
+        assert self.io.getoutput() == "Fetching art...\n"
+
+    @patch("sys.stdout.isatty", return_value=False)
+    def test_status_silent_when_not_tty(self, _isatty):
+        ui.status("Fetching art...")
+        assert self.io.getoutput() == ""
+
+    @patch("sys.stdout.isatty", return_value=True)
+    def test_status_progress_prints_counter_when_tty(self, _isatty):
+        ui.status_progress("Fetching lyrics", 3, 10)
+        assert self.io.getoutput() == "Fetching lyrics 3/10\r"
+
+    @patch("sys.stdout.isatty", return_value=False)
+    def test_status_progress_silent_when_not_tty(self, _isatty):
+        ui.status_progress("Fetching lyrics", 3, 10)
+        assert self.io.getoutput() == ""
+
+    @patch("sys.stdout.isatty", return_value=True)
+    def test_finish_status_progress_prints_newline_when_tty(self, _isatty):
+        ui.finish_status_progress()
+        assert self.io.getoutput() == "\n"
+
+    @patch("sys.stdout.isatty", return_value=False)
+    def test_finish_status_progress_silent_when_not_tty(self, _isatty):
+        ui.finish_status_progress()
+        assert self.io.getoutput() == ""
+
+
 class ShowModelChangesTest(IOMixin, BeetsTestCase):
     def test_uses_database_state_when_old_not_provided(self):
         item = self.add_item_fixture(title="old title")
